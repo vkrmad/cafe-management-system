@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(STAFF)
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+model MenuItem {
+  id          String      @id @default(uuid())
+  name        String
+  description String?
+  price       Float
+  category    Category
+  image       String?
+  available   Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+}
+
+enum Category {
+  BEVERAGES
+  FOOD
+  DESSERTS
+  SNACKS
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     String      @unique
+  type            OrderType
+  status          OrderStatus @default(PENDING)
+  tableNumber     String?
+  totalAmount     Float
+  platform        Platform?
+  platformOrderId String?
+  customerName    String?
+  customerPhone   String?
+  deliveryAddress String?
+  notes           String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  orderItems      OrderItem[]
+  invoice         Invoice?
+}
+
+enum OrderType {
+  DINE_IN
+  TAKEAWAY
+  ONLINE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum Platform {
+  SWIGGY
+  ZOMATO
+  MAGICPIN
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  quantity   Int
+  price      Float
+}
+
+model Invoice {
+  id            String   @id @default(uuid())
+  invoiceNumber String   @unique
+  orderId       String   @unique
+  order         Order    @relation(fields: [orderId], references: [id])
+  subtotal      Float
+  cgst          Float    // 2.5%
+  sgst          Float    // 2.5%
+  discount      Float    @default(0)
+  total         Float
+  createdAt     DateTime @default(now())
+}
+
